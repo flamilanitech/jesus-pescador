@@ -1,1 +1,64 @@
 /* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+@include mat.core();
+
+:root {
+  --color-1: #4b1139;
+  /* Dark Magenta */
+  --color-2: #3b4058;
+  /* Dark Blue Gray */
+  --color-3: #2a6e78;
+  /* Teal / Sea Green */
+  --color-4: #7a907c;
+  /* Sage Green */
+  --color-5: #c9b180;
+  /* Gold / Sand */
+
+  --bg-color: #f7f9f9;
+  --text-primary: #3b4058;
+}
+
+body {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.main-toolbar {
+  background-color: var(--color-1) !important;
+  color: #f7f9f9 !important;
+}
+
+/* Material overrides for a premium feel */
+.mat-mdc-toolbar {
+  background: linear-gradient(135deg, var(--color-1) 0%, var(--color-2) 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.mdc-bottom-sheet {
+  border-top-left-radius: 24px !important;
+  border-top-right-radius: 24px !important;
+  background: white !important;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-3);
+}

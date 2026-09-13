@@ -1,0 +1,256 @@
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { BibleService } from '../../../../core/services/bible.service';
+import { LibrasVideoService } from '../../../../core/services/libras-video.service';
+import { BibleVerse } from '../../models/bible-verse';
+import { VerseComponent } from '../../components/verse/verse.component';
+import { LibrasVideoBottomSheetComponent } from '../../components/libras-video-bottom-sheet/libras-video-bottom-sheet.component';
+import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { map } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
+import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
+
+@Component({
+  selector: 'app-bible-reader-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    VerseComponent,
+    MatBottomSheetModule,
+    MatProgressSpinnerModule,
+    MatToolbarModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    RouterModule,
+    MatIconModule,
+    MatButtonModule
+  ],
+  template: `
+    <div class="page-container">
+      <mat-toolbar color="primary" class="main-toolbar">
+        <button mat-icon-button routerLink="/" aria-label="Voltar">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <span class="toolbar-title">Jesus Pescador - Palavra de Deus em Libras</span>
+        <span class="spacer"></span>
+      </mat-toolbar>
+
+      <main class="content">
+        <div class="selectors-container">
+          <mat-form-field appearance="outline" class="selector">
+            <mat-label>Livro</mat-label>
+            <mat-select [ngModel]="selectedBook()" (ngModelChange)="onBookChange($event)">
+              <mat-option *ngFor="let book of bibleBooks" [value]="book">
+                {{ book.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="selector">
+            <mat-label>Capítulo</mat-label>
+            <mat-select [ngModel]="selectedChapter()" (ngModelChange)="onChapterChange($event)">
+              <mat-option *ngFor="let chapter of chaptersArray()" [value]="chapter">
+                Capítulo {{ chapter }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="header">
+          <h2>{{ selectedBook().name }} {{ selectedChapter() }}</h2>
+          <p class="subtitle">Toque em um versículo para ver as opções em Libras</p>
+        </div>
+
+        <div class="loading-container" *ngIf="loading()">
+          <mat-spinner diameter="40"></mat-spinner>
+        </div>
+
+        <div class="verses-container" *ngIf="!loading() && verses().length > 0">
+          <app-verse
+            *ngFor="let verse of verses()"
+            [verse]="verse"
+            (verseClick)="openLibrasVideo($event)">
+          </app-verse>
+        </div>
+
+        <div class="error-container" *ngIf="error()">
+          <p>{{ error() }}</p>
+        </div>
+      </main>
+    </div>
+  `,
+  styles: [`
+    .page-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-color) 0%, #eef2f3 100%);
+    }
+    .main-toolbar {
+      display: flex;
+    }
+    .toolbar-title {
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      font-family: 'Outfit', sans-serif;
+      margin-left: 8px;
+    }
+    .spacer {
+      flex: 1 1 auto;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px;
+      max-width: 800px;
+      margin: 0 auto;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .selectors-container {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+      background: white;
+      padding: 16px 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(59, 64, 88, 0.05);
+    }
+    .selector {
+      flex: 1;
+      min-width: 150px;
+      max-width: 300px;
+    }
+    .header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+    .header h2 {
+      color: var(--color-1);
+      font-weight: 700;
+      font-size: 2.2rem;
+      margin: 0 0 8px 0;
+    }
+    .subtitle {
+      color: var(--color-3);
+      font-size: 1.1rem;
+      margin: 0;
+      font-weight: 400;
+    }
+    .verses-container {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(59, 64, 88, 0.08);
+      margin-bottom: 32px;
+    }
+    .loading-container {
+      display: flex;
+      justify-content: center;
+      padding: 60px;
+    }
+    .error-container {
+      color: var(--color-1);
+      background: #fde8eb;
+      border-radius: 12px;
+      text-align: center;
+      padding: 20px;
+      font-weight: 500;
+    }
+  `]
+})
+export class BibleReaderPageComponent implements OnInit {
+  private bibleService = inject(BibleService);
+  private librasVideoService = inject(LibrasVideoService);
+  private bottomSheet = inject(MatBottomSheet);
+
+  bibleBooks = BIBLE_BOOKS;
+
+  selectedBook = signal<BibleBook>(BIBLE_BOOKS.find(b => b.name === 'João')!);
+  selectedChapter = signal<number>(1);
+
+  chaptersArray = computed(() => {
+    const book = this.selectedBook();
+    return Array.from({ length: book.chapters }, (_, i) => i + 1);
+  });
+
+  verses = signal<BibleVerse[]>([]);
+  loading = signal(false);
+  error = signal('');
+
+  ngOnInit() {
+    this.fetchVerses();
+  }
+
+  onBookChange(book: BibleBook) {
+    this.selectedBook.set(book);
+    this.selectedChapter.set(1); // Reset to chapter 1 when book changes
+    this.fetchVerses();
+  }
+
+  onChapterChange(chapter: number) {
+    this.selectedChapter.set(chapter);
+    this.fetchVerses();
+  }
+
+  fetchVerses() {
+    const book = this.selectedBook().name;
+    const chapter = this.selectedChapter();
+    const reference = `${book} ${chapter}`;
+
+    this.loading.set(true);
+    this.error.set('');
+
+    this.bibleService.getVerse(reference).pipe(
+      map((response: any) => {
+        // Map the response from bible-api.com to our model
+        if (response && response.verses) {
+          return response.verses.map((v: any) => ({
+            id: `${v.book_name}-${v.chapter}-${v.verse}`,
+            book: v.book_name,
+            chapter: v.chapter,
+            verse: v.verse,
+            text: v.text.trim()
+          }));
+        }
+        return [];
+      })
+    ).subscribe({
+      next: (verses) => {
+        this.verses.set(verses);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Error fetching chapter:', err);
+        this.error.set('Não foi possível carregar o capítulo. Verifique sua conexão e tente novamente.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  async openLibrasVideo(verse: BibleVerse) {
+    const reference = `${verse.book} ${verse.chapter}:${verse.verse}`;
+
+    const videos = await firstValueFrom(this.librasVideoService.getVideosByVerse(reference));
+
+    this.bottomSheet.open(LibrasVideoBottomSheetComponent, {
+      data: {
+        reference: reference,
+        text: verse.text,
+        videos: videos
+      }
+    });
+  }
+}
