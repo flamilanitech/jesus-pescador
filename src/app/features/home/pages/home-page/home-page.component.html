@@ -1,0 +1,75 @@
+<div class="page-container">
+      <mat-toolbar class="main-toolbar">
+        <span class="toolbar-title">Jesus Pescador</span>
+      </mat-toolbar>
+
+      <main class="content">
+        <div class="header">
+          <div class="container-img">
+            <div class="image-container">
+              <img #partPescador src="{{ imageParts }}pescador.png">
+               <p class="mensagem-versiculo blue">
+                Jesus lhes disse: "Venham! Sigam-me, e eu farei de vocês pescadores de gente".
+                <br /><small><i>Marcos 1:17 - NVT</i></small>
+              </p>
+            </div>
+            <div class="image-part-2">
+              <img #partJesus src="{{ imageParts }}jesus.png">
+               <p class="mensagem-versiculo yellow">
+                Jesus respondeu: "Eu lhes digo a verdade: antes mesmo de Abraão nascer, Eu Sou!"
+                <br /><small><i>João 8:58 - NVT</i></small>
+              </p>
+            </div>
+            <div class="image-part-3">
+              <img #partS src="{{ imageParts }}s.png">
+               <p class="mensagem-versiculo red">
+              Então Jesus disse: "Este é o meu sangue, que confirma a aliança. Ele é derramado como sacrifício por muitos".
+                <br /><small><i>Marcos 14:24 - NVT</i></small>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+
+          <a routerLink="/bible" matRipple class="nav-card card-bible">
+            <mat-icon class="card-icon">menu_book</mat-icon>
+            <div class="card-content">
+              <h3>Bíblia</h3>
+              <p>Textos sagrados traduzidos para Libras</p>
+            </div>
+          </a>
+
+          <a routerLink="/parables" matRipple class="nav-card card-parables">
+            <mat-icon class="card-icon">nature_people</mat-icon>
+            <div class="card-content">
+              <h3>Parábolas</h3>
+              <p>Os ensinamentos de Jesus em Libras</p>
+            </div>
+          </a>
+
+          <a routerLink="/proverbs" matRipple class="nav-card card-proverbs">
+            <mat-icon class="card-icon">lightbulb</mat-icon>
+            <div class="card-content">
+              <h3>Provérbios</h3>
+              <p>Sabedoria e conselhos práticos</p>
+            </div>
+          </a>
+
+          <a routerLink="/posts" matRipple class="nav-card card-posts">
+            <mat-icon class="card-icon">photo_library</mat-icon>
+            <div class="card-content">
+              <h3>Posts / Conteúdos</h3>
+              <p>Estudos e publicações do Instagram</p>
+            </div>
+          </a>
+
+        </div>
+      </main>
+
+      <footer class="main-footer">
+        <p><strong>Jesus Pescador</strong> &copy; 2026. Todos os direitos reservados.</p>
+        <p>Tradução da Bíblia: <em>João Ferreira de Almeida</em></p>
+        <p class="footer-small">Desenvolvido com foco na comunidade surda, priorizando acessibilidade linguística e fidelidade ao texto bíblico.</p>
+      </footer>
+    </div>

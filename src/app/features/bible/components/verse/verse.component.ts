@@ -1,15 +1,17 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BibleVerse } from '../../models/bible-verse';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-verse',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MatIconModule],
   template: `
-    <div class="verse-container" (click)="onClick()">
+    <div class="verse-container" (click)="onClick()" [class.active-highlight]="isActive">
       <span class="verse-number">{{ verse.verse }}</span>
       <span class="verse-text">{{ verse.text }}</span>
+      <mat-icon class="copy-icon" *ngIf="hasImage">image</mat-icon>
     </div>
   `,
   styles: [`
@@ -40,10 +42,17 @@ import { BibleVerse } from '../../models/bible-verse';
       color: var(--color-2);
       flex: 1;
     }
+    .active-highlight {
+      background-color: rgba(255, 235, 59, 0.4); /* Amarelo translúcido */
+      border-left: 4px solid #ffeb3b;
+      transform: translateX(4px);
+    }
   `]
 })
 export class VerseComponent {
   @Input({ required: true }) verse!: BibleVerse;
+  @Input() hasImage: boolean = false;
+  @Input() isActive: boolean = false;
   @Output() verseClick = new EventEmitter<BibleVerse>();
 
   onClick() {

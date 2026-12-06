@@ -1,0 +1,269 @@
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-color) 0%, #eef2f3 100%);
+}
+
+.main-toolbar {
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-1) 0%, var(--color-2) 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.toolbar-title {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.header {
+  margin-bottom: 40px;
+  text-align: center;
+}
+
+.header h2 {
+  color: var(--color-1);
+  font-weight: 700;
+  font-size: 2.5rem;
+  margin: 0 0 8px 0;
+}
+
+.subtitle {
+  color: var(--color-3);
+  font-size: 1.2rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.nav-card {
+  display: flex;
+  align-items: center;
+  padding: 24px;
+  border-radius: 20px;
+  background: white;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 8px 32px rgba(59, 64, 88, 0.08);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(59, 64, 88, 0.12);
+}
+
+.card-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  margin-right: 24px;
+}
+
+.card-content h3 {
+  margin: 0 0 4px 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.card-content p {
+  margin: 0;
+  color: var(--color-4);
+  font-size: 1rem;
+}
+
+/* Specific card colors */
+.card-bible .card-icon {
+  color: var(--color-1);
+}
+
+.card-bible h3 {
+  color: var(--color-1);
+}
+
+.card-parables .card-icon {
+  color: var(--color-3);
+}
+
+.card-parables h3 {
+  color: var(--color-3);
+}
+
+.card-proverbs .card-icon {
+  color: var(--color-5);
+}
+
+.card-proverbs h3 {
+  color: var(--color-5);
+}
+
+.card-posts .card-icon {
+  color: #a63467;
+}
+
+.card-posts h3 {
+  color: #a63467;
+}
+
+@media (min-width: 600px) {
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+
+  .nav-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 40px 24px;
+  }
+
+  .card-icon {
+    margin-right: 0;
+    margin-bottom: 16px;
+    font-size: 64px;
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Footer Styles */
+.main-footer {
+  padding: 24px;
+  text-align: center;
+  background: white;
+  color: var(--color-2);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.03);
+  z-index: 10;
+}
+
+.main-footer p {
+  margin: 6px 0;
+  font-size: 0.95rem;
+}
+
+.footer-small {
+  margin-top: 12px !important;
+  font-size: 0.85rem !important;
+  color: var(--color-4);
+}
+
+.canvas-container {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto 12px auto;
+  cursor: pointer;
+  min-height: 150px;
+}
+
+.container-img {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  height: 300px;
+  margin: 0 auto 20px auto;
+  display: flex;
+  justify-content: center;
+}
+
+.image-container,
+.image-part-2,
+.image-part-3 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.image-container img,
+.image-part-2 img,
+.image-part-3 img {
+  pointer-events: auto;
+  cursor: pointer;
+  /* Para capturar o hover no elemento */
+}
+
+.image-container img {
+  width: 100%;
+  max-width: 370px;
+  position: relative;
+  bottom: 25px;
+  left: 78px;
+  object-fit: contain;
+}
+
+.image-part-2 img {
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-part-3 img {
+  height: 100%;
+  max-height: 140px;
+  object-fit: contain;
+}
+
+.mensagem-versiculo {
+  position: absolute;
+  bottom: -20px;
+  left: 350px;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 15px;
+  text-align: center;
+  max-width: 390px;
+  max-height: 120px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+  box-shadow: 3px 4px 3px 1px #ccc;
+
+  &.blue {
+    border: 1px solid #2491d0;
+    background-color: #e6f1ff;
+    color: #00232e;
+  }
+
+  &.red {
+    border: 1px solid #4e0000;
+    background-color: #ffccd5;
+    color: #4e0000;
+  }
+
+  &.yellow {
+    border: 1px solid #e77925;
+    background-color: #fff5cf;
+    color: #472e04;
+  }
+}
+
+img:hover+.mensagem-versiculo {
+  opacity: 1;
+  visibility: visible;
+}

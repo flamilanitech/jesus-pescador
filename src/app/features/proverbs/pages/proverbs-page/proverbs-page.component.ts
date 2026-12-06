@@ -4,20 +4,15 @@ import { RouterModule } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { BreadcrumbComponent } from '../../../bible/components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'app-proverbs-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatToolbarModule, MatIconModule, MatButtonModule],
+  imports: [CommonModule, RouterModule, MatToolbarModule, MatIconModule, MatButtonModule, BreadcrumbComponent],
   template: `
     <div class="page-container">
-      <mat-toolbar class="main-toolbar">
-        <button mat-icon-button routerLink="/" aria-label="Voltar">
-          <mat-icon>arrow_back</mat-icon>
-        </button>
-        <span class="toolbar-title">Provérbios em Libras</span>
-        <span class="spacer"></span>
-      </mat-toolbar>
+      <app-breadcrumb [icon]="'arrow_back'" [title]="'Provérbios em Libras'"></app-breadcrumb>
 
       <main class="content">
         <div class="header">
@@ -40,12 +35,6 @@ import { MatButtonModule } from '@angular/material/button';
       background: linear-gradient(135deg, var(--color-1) 0%, var(--color-2) 100%) !important;
       color: #fff !important;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-    .toolbar-title {
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      font-family: 'Outfit', sans-serif;
-      margin-left: 8px;
     }
     .spacer {
       flex: 1 1 auto;

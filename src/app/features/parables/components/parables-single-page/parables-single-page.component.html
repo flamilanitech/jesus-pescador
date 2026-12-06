@@ -1,0 +1,33 @@
+<div class="page-container">
+  <app-breadcrumb [icon]="'arrow_back'" [title]="'Parábolas em Libras'" [backPath]="'/parables'"></app-breadcrumb>
+
+  <main class="content">
+    <div *ngIf="loading()" class="loading-container">
+      <mat-spinner diameter="40"></mat-spinner>
+      <p>Carregando parábola...</p>
+    </div>
+
+    <div *ngIf="error() && !loading()" class="error-container">
+      <p>Não foi possível carregar a parábola. Verifique sua conexão e tente novamente.</p>
+    </div>
+
+    <div *ngIf="!loading() && !error() && parable()" class="parable-content">
+      <div class="header">
+        <h2>{{ parable().title }}</h2>
+        <p class="subtitle">{{ parable().reference }}</p>
+      </div>
+
+      <div class="parable-image" *ngIf="parable().image">
+        <img [src]="parable().image" [alt]="parable().title">
+        <p *ngIf="parable().sourceImg">Fonte: {{ parable().sourceImg }}</p>
+      </div>
+
+      <div class="verse-text-container">
+        <p class="verse-text" *ngFor="let v of verses()">
+          <span class="verse-number">{{ v.verse }}</span>
+          {{ v.text }}
+        </p>
+      </div>
+    </div>
+  </main>
+</div>

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BibleService } from '../../../../core/services/bible.service';
@@ -17,6 +17,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { map } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
+import { BreadcrumbComponent } from '../../components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'app-bible-reader-page',
@@ -32,17 +33,12 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
     MatFormFieldModule,
     RouterModule,
     MatIconModule,
-    MatButtonModule
+    MatButtonModule,
+    BreadcrumbComponent
   ],
   template: `
     <div class="page-container">
-      <mat-toolbar color="primary" class="main-toolbar">
-        <button mat-icon-button routerLink="/" aria-label="Voltar">
-          <mat-icon>arrow_back</mat-icon>
-        </button>
-        <span class="toolbar-title">Jesus Pescador - Palavra de Deus em Libras</span>
-        <span class="spacer"></span>
-      </mat-toolbar>
+      <app-breadcrumb [icon]="'arrow_back'" [title]="'Jesus Pescador - Palavra de Deus em Libras'"></app-breadcrumb>
 
       <main class="content">
         <div class="selectors-container">
@@ -66,7 +62,9 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
         </div>
 
         <div class="header">
-          <h2>{{ selectedBook().name }} {{ selectedChapter() }}</h2>
+          <div class="header-title">
+            <h2>{{ selectedBook().name }} {{ selectedChapter() }}</h2>
+          </div>
           <p class="subtitle">Toque em um versículo para ver as opções em Libras</p>
         </div>
 
@@ -78,6 +76,8 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
           <app-verse
             *ngFor="let verse of verses()"
             [verse]="verse"
+            [hasImage]="verse.hasImage || false"
+            [isActive]="activeVerseId() === verse.id"
             (verseClick)="openLibrasVideo($event)">
           </app-verse>
         </div>
@@ -86,6 +86,21 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
           <p>{{ error() }}</p>
         </div>
       </main>
+
+      <div class="floating-audio-controls">
+        <button mat-fab *ngIf="audioState() === 'idle'" color="primary" (click)="playAudio()" aria-label="Ouvir capítulo" class="audio-fab">
+          <mat-icon>volume_up</mat-icon>
+        </button>
+        
+        <div class="playing-controls" *ngIf="audioState() !== 'idle'">
+          <button mat-mini-fab color="primary" (click)="togglePauseAudio()" aria-label="Pausar/Continuar áudio">
+            <mat-icon>{{ audioState() === 'paused' ? 'play_arrow' : 'pause' }}</mat-icon>
+          </button>
+          <button mat-mini-fab color="warn" (click)="stopAudio()" aria-label="Parar áudio">
+            <mat-icon>stop</mat-icon>
+          </button>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
@@ -98,12 +113,6 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
     }
     .main-toolbar {
       display: flex;
-    }
-    .toolbar-title {
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      font-family: 'Outfit', sans-serif;
-      margin-left: 8px;
     }
     .spacer {
       flex: 1 1 auto;
@@ -137,11 +146,18 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
       margin-bottom: 32px;
       text-align: center;
     }
-    .header h2 {
+    .header-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .header-title h2 {
       color: var(--color-1);
       font-weight: 700;
       font-size: 2.2rem;
-      margin: 0 0 8px 0;
+      margin: 0;
     }
     .subtitle {
       color: var(--color-3);
@@ -169,9 +185,31 @@ import { BIBLE_BOOKS, BibleBook } from '../../../../core/constants/bible-books';
       padding: 20px;
       font-weight: 500;
     }
+    .floating-audio-controls {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .playing-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: white;
+      padding: 12px 8px;
+      border-radius: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    .audio-fab {
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
+    }
   `]
 })
-export class BibleReaderPageComponent implements OnInit {
+export class BibleReaderPageComponent implements OnInit, OnDestroy {
   private bibleService = inject(BibleService);
   private librasVideoService = inject(LibrasVideoService);
   private bottomSheet = inject(MatBottomSheet);
@@ -189,9 +227,78 @@ export class BibleReaderPageComponent implements OnInit {
   verses = signal<BibleVerse[]>([]);
   loading = signal(false);
   error = signal('');
+  audioState = signal<'idle' | 'playing' | 'paused'>('idle');
+  activeVerseId = signal<string | null>(null);
 
   ngOnInit() {
     this.fetchVerses();
+  }
+
+  ngOnDestroy() {
+    window.speechSynthesis.cancel();
+  }
+
+  playAudio() {
+    this.stopAudio(); // Garante que nenhum áudio anterior esteja tocando
+    
+    const bookName = this.selectedBook().name;
+    const chapterNumber = this.selectedChapter();
+    
+    const titleUtterance = new SpeechSynthesisUtterance(`${bookName}, capítulo ${chapterNumber}.`);
+    titleUtterance.lang = 'pt-BR';
+    titleUtterance.onstart = () => {
+      this.activeVerseId.set(null);
+    };
+    
+    window.speechSynthesis.speak(titleUtterance);
+    
+    const verses = this.verses();
+    verses.forEach((v, index) => {
+      const utterance = new SpeechSynthesisUtterance(`Versículo ${v.verse}. ${v.text}`);
+      utterance.lang = 'pt-BR';
+      
+      utterance.onstart = () => {
+        this.activeVerseId.set(v.id);
+        
+        // Auto-scroll para o versículo ativo
+        const activeElement = document.querySelector('.active-highlight');
+        if (activeElement) {
+          activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
+      
+      if (index === verses.length - 1) {
+        utterance.onend = () => {
+          this.audioState.set('idle');
+          this.activeVerseId.set(null);
+        };
+      }
+      
+      utterance.onerror = () => {
+        this.audioState.set('idle');
+        this.activeVerseId.set(null);
+      };
+      
+      window.speechSynthesis.speak(utterance);
+    });
+    
+    this.audioState.set('playing');
+  }
+
+  stopAudio() {
+    window.speechSynthesis.cancel();
+    this.audioState.set('idle');
+    this.activeVerseId.set(null);
+  }
+
+  togglePauseAudio() {
+    if (this.audioState() === 'playing') {
+      window.speechSynthesis.pause();
+      this.audioState.set('paused');
+    } else if (this.audioState() === 'paused') {
+      window.speechSynthesis.resume();
+      this.audioState.set('playing');
+    }
   }
 
   onBookChange(book: BibleBook) {
@@ -228,7 +335,12 @@ export class BibleReaderPageComponent implements OnInit {
         return [];
       })
     ).subscribe({
-      next: (verses) => {
+      next: async (verses) => {
+        for (const v of verses) {
+          const vRef = `${v.book} ${v.chapter}:${v.verse}`;
+          const videos = await firstValueFrom(this.librasVideoService.getVideosByVerse(vRef));
+          v.hasImage = videos.some((video: any) => !!video.image);
+        }
         this.verses.set(verses);
         this.loading.set(false);
       },
@@ -238,6 +350,11 @@ export class BibleReaderPageComponent implements OnInit {
         this.loading.set(false);
       }
     });
+    
+    // Parar áudio caso troque de capítulo/livro
+    if (this.audioState() !== 'idle') {
+      this.stopAudio();
+    }
   }
 
   async openLibrasVideo(verse: BibleVerse) {

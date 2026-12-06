@@ -1,0 +1,221 @@
+<div class="page-container">
+  <app-breadcrumb [icon]="'arrow_back'" [title]="'Posts / Conteúdos'"></app-breadcrumb>
+
+  <main class="content">
+    <div class="header">
+      <h2>Posts e Conteúdos</h2>
+      <p class="subtitle">
+        Cole um link público do Instagram para exibir o post automaticamente formatado com o link de fonte.
+      </p>
+    </div>
+
+    <section class="add-post-card">
+      <div class="add-post-header">
+        <div class="add-post-title-group">
+          <mat-icon class="accent-icon">add_photo_alternate</mat-icon>
+          <div>
+            <h3>Adicionar post do Instagram</h3>
+            <p>O link é reconhecido e formatado automaticamente com o embed oficial e a fonte.</p>
+          </div>
+        </div>
+
+        <button
+          mat-stroked-button
+          type="button"
+          class="toggle-btn"
+          (click)="toggleForm()"
+        >
+          <mat-icon>{{ showForm() ? 'expand_less' : 'add' }}</mat-icon>
+          <span>{{ showForm() ? 'Ocultar' : 'Novo post' }}</span>
+        </button>
+      </div>
+
+      @if (showForm()) {
+        <form class="add-post-form" (ngSubmit)="onAddPost()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Link do post do Instagram</mat-label>
+            <input
+              matInput
+              type="url"
+              name="instagramUrl"
+              placeholder="https://www.instagram.com/p/DgZ4WzeEZzM/?img_index=12"
+              [ngModel]="urlInput()"
+              (ngModelChange)="urlInput.set($event); errorMessage.set(null)"
+              required
+            />
+            <mat-icon matPrefix>link</mat-icon>
+          </mat-form-field>
+
+          @if (urlPreview(); as preview) {
+            <div class="url-preview-chip">
+              <mat-icon>check_circle</mat-icon>
+              <span>
+                Link válido detectado: <strong>{{ preview.shortcode }}</strong>
+                @if (preview.imgIndex) {
+                  <span> &bull; Slide {{ preview.imgIndex }} (link da fonte abrirá direto neste slide)</span>
+                }
+              </span>
+            </div>
+          }
+
+          <div class="optional-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Título (opcional)</mat-label>
+              <input
+                matInput
+                type="text"
+                name="postTitle"
+                placeholder="Ex: Estudo sobre João 3:16"
+                [ngModel]="titleInput()"
+                (ngModelChange)="titleInput.set($event)"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Descrição / Anotação (opcional)</mat-label>
+              <input
+                matInput
+                type="text"
+                name="postDescription"
+                placeholder="Ex: Resumo visual ou versículo relacionado"
+                [ngModel]="descriptionInput()"
+                (ngModelChange)="descriptionInput.set($event)"
+              />
+            </mat-form-field>
+          </div>
+
+          @if (errorMessage(); as error) {
+            <div class="alert alert-error" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          <div class="form-actions">
+            <span class="storage-hint">
+              <mat-icon>info</mat-icon>
+              Posts adicionados aqui ficam salvos neste navegador. Você pode copiar o código para fixá-los no app.
+            </span>
+
+            <button
+              mat-flat-button
+              type="submit"
+              class="submit-btn"
+              [disabled]="!urlInput().trim()"
+            >
+              <mat-icon>auto_awesome</mat-icon>
+              <span>Adicionar e formatar</span>
+            </button>
+          </div>
+        </form>
+      }
+    </section>
+
+    @if (feedbackMessage(); as feedback) {
+      <div class="alert alert-success" role="status">
+        <mat-icon>check_circle</mat-icon>
+        <span>{{ feedback }}</span>
+      </div>
+    }
+
+    @if (postItems().length === 0) {
+      <div class="empty-state">
+        <mat-icon>photo_library</mat-icon>
+        <h3>Nenhum post cadastrado ainda</h3>
+        <p>Cole um link público do Instagram acima para visualizar seu primeiro card formatado.</p>
+      </div>
+    } @else {
+      <div class="posts-grid">
+        @for (item of postItems(); track item.post.id) {
+          <article class="post-card">
+            <header class="post-card-header">
+              <div class="post-meta">
+                <span class="badge badge-type">{{ item.mediaLabel }}</span>
+                @if (item.parsed.imgIndex) {
+                  <span class="badge badge-slide">Slide {{ item.parsed.imgIndex }}</span>
+                }
+                @if (item.post.isCustom) {
+                  <span class="badge badge-local">Local</span>
+                }
+              </div>
+
+              @if (item.post.isCustom) {
+                <div class="card-actions">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="onCopySnippet(item.post)"
+                    [matTooltip]="copiedPostId() === item.post.id ? 'Copiado!' : 'Copiar objeto para instagram-posts.ts'"
+                    aria-label="Copiar objeto do post para código"
+                  >
+                    <mat-icon>{{ copiedPostId() === item.post.id ? 'check' : 'content_copy' }}</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="delete-btn"
+                    (click)="onRemovePost(item.post.id)"
+                    matTooltip="Remover post"
+                    aria-label="Remover post"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+              }
+            </header>
+
+            @if (item.post.title || item.post.description) {
+              <div class="post-text">
+                @if (item.post.title) {
+                  <h3>{{ item.post.title }}</h3>
+                }
+                @if (item.post.description) {
+                  <p>{{ item.post.description }}</p>
+                }
+              </div>
+            }
+
+            <div class="embed-wrapper">
+              <iframe
+                #embedFrame
+                class="instagram-embed"
+                [attr.data-post-id]="item.post.id"
+                [src]="item.safeEmbedUrl"
+                [style.height.px]="getIframeHeight(item)"
+                [title]="item.post.title || 'Post do Instagram ' + item.parsed.shortcode"
+                loading="lazy"
+                allowtransparency="true"
+                allow="encrypted-media"
+              ></iframe>
+            </div>
+
+            <footer class="post-source-footer">
+              <div class="source-info">
+                <span class="source-label">Fonte:</span>
+                <a
+                  class="source-link"
+                  [href]="item.parsed.originalUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ item.parsed.displayLink }}
+                </a>
+              </div>
+
+              <a
+                class="open-external-btn"
+                [href]="item.parsed.originalUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                matTooltip="Abrir publicação original no Instagram"
+              >
+                <span>Abrir</span>
+                <mat-icon>open_in_new</mat-icon>
+              </a>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  </main>
+</div>

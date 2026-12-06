@@ -4,7 +4,7 @@ import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef, MatBottomSheetModule } from '
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { LibrasVideo } from '../../models/libras-video';
-import { environment } from '../../../../../environments/environment.development';
+import { environment } from '@env/environment.development';
 
 export interface BottomSheetData {
   reference: string;
@@ -20,19 +20,20 @@ export interface BottomSheetData {
     <div class="bottom-sheet-container">
       <div class="sheet-header">
         <h2>{{ data.reference }}</h2>
-        <p class="verse-text">"{{ data.text }}"</p>
+        <p class="verse-text">{{ data.text }}</p>
       </div>
       <div class="verse-image-container" *ngIf="data.videos.length > 0 && data.videos[0].image">
-        <img src="../../../../../assets/imagem-gn-1-1.jpeg" alt="Imagem do Versículo" class="verse-image">
+        <img [src]="imagePath + data.videos[0].image" alt="Imagem do Versículo" class="verse-image">
       </div>
 
       <h3>Escolha uma versão:</h3>
 
       <mat-nav-list>
         <a mat-list-item *ngFor="let video of data.videos" (click)="openVideo(video)">
-          <mat-icon matListItemIcon *ngIf="video.translationType === 'fiel'">menu_book</mat-icon>
-          <mat-icon matListItemIcon *ngIf="video.translationType === 'cultural'">sign_language</mat-icon>
-          <mat-icon matListItemIcon *ngIf="video.translationType === 'explicacao'">lightbulb</mat-icon>
+          <mat-icon matListItemIcon *ngIf="!video.image && video.translationType === 'fiel'">menu_book</mat-icon>
+          <mat-icon matListItemIcon *ngIf="!video.image && video.translationType === 'cultural'">sign_language</mat-icon>
+          <mat-icon matListItemIcon *ngIf="!video.image && video.translationType === 'explicacao'">lightbulb</mat-icon>
+          <mat-icon matListItemIcon *ngIf="video.image">image</mat-icon>
 
           <span matListItemTitle>{{ video.title }}</span>
           <span matListItemLine>{{ video.description }}</span>
@@ -60,7 +61,7 @@ export interface BottomSheetData {
     }
     .verse-text {
       font-style: italic;
-      color: var(--color-4);
+      color: var(--color-2);
       margin: 0;
       font-size: 1.1rem;
       line-height: 1.5;
