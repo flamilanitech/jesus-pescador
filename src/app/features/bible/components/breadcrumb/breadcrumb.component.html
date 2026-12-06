@@ -1,7 +1,8 @@
 <mat-toolbar color="primary" class="main-toolbar">
-    <button mat-icon-button [routerLink]="backPath" aria-label="Voltar">
-        <mat-icon>{{ icon }}</mat-icon>
+  <div class="header-content">
+    <button mat-icon-button [routerLink]="backPath" aria-label="Voltar" class="back-button">
+      <mat-icon>{{ icon }}</mat-icon>
     </button>
     <span class="toolbar-title">{{ title }}</span>
-    <span class="spacer"></span>
+  </div>
 </mat-toolbar>

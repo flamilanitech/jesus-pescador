@@ -1,10 +1,11 @@
-import { Component, AfterViewInit, ElementRef, ViewChild, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, ElementRef, ViewChild, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
 import { environment } from '@env/environment.development';
+import { BibleService } from '../../../../core/services/bible.service';
 
 import gsap from 'gsap';
 
@@ -16,6 +17,8 @@ import gsap from 'gsap';
   styleUrl: './home-page.component.scss'
 })
 export class HomePageComponent implements AfterViewInit, OnDestroy {
+  private bibleService = inject(BibleService);
+  selectedTranslation = this.bibleService.selectedTranslation;
   imageParts = environment.imageParts;
   
   @ViewChild('partPescador', { static: false }) partPescador!: ElementRef<HTMLImageElement>;

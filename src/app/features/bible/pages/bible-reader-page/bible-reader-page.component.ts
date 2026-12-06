@@ -59,13 +59,24 @@ import { BreadcrumbComponent } from '../../components/breadcrumb/breadcrumb.comp
               </mat-option>
             </mat-select>
           </mat-form-field>
+
+          <mat-form-field appearance="outline" class="selector selector-translation">
+            <mat-label>Tradução</mat-label>
+            <mat-select [ngModel]="selectedTranslationId()" (ngModelChange)="onTranslationChange($event)">
+              <mat-option *ngFor="let translation of bibleTranslations" [value]="translation.id">
+                {{ translation.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
         </div>
 
         <div class="header">
           <div class="header-title">
             <h2>{{ selectedBook().name }} {{ selectedChapter() }}</h2>
           </div>
-          <p class="subtitle">Toque em um versículo para ver as opções em Libras</p>
+          <p class="subtitle">
+            {{ selectedTranslation().name }} • Toque em um versículo para ver as opções em Libras
+          </p>
         </div>
 
         <div class="loading-container" *ngIf="loading()">
@@ -142,6 +153,9 @@ import { BreadcrumbComponent } from '../../components/breadcrumb/breadcrumb.comp
       min-width: 150px;
       max-width: 300px;
     }
+    .selector-translation {
+      min-width: 220px;
+    }
     .header {
       margin-bottom: 32px;
       text-align: center;
@@ -215,6 +229,9 @@ export class BibleReaderPageComponent implements OnInit, OnDestroy {
   private bottomSheet = inject(MatBottomSheet);
 
   bibleBooks = BIBLE_BOOKS;
+  bibleTranslations = this.bibleService.translations;
+  selectedTranslationId = this.bibleService.selectedTranslationId;
+  selectedTranslation = this.bibleService.selectedTranslation;
 
   selectedBook = signal<BibleBook>(BIBLE_BOOKS.find(b => b.name === 'João')!);
   selectedChapter = signal<number>(1);
@@ -312,10 +329,32 @@ export class BibleReaderPageComponent implements OnInit, OnDestroy {
     this.fetchVerses();
   }
 
+  onTranslationChange(translationId: string) {
+    this.bibleService.setTranslation(translationId);
+    this.fetchVerses();
+  }
+
   fetchVerses() {
-    const book = this.selectedBook().name;
+    const selectedBookObj = this.selectedBook();
+    const book = selectedBookObj.name;
     const chapter = this.selectedChapter();
     const reference = `${book} ${chapter}`;
+    const translation = this.selectedTranslation();
+
+    // Parar áudio caso troque de capítulo/livro/tradução
+    if (this.audioState() !== 'idle') {
+      this.stopAudio();
+    }
+
+    const isOldTestament = BIBLE_BOOKS.indexOf(selectedBookObj) < 39;
+    if (translation.scope === 'nt' && isOldTestament) {
+      this.verses.set([]);
+      this.loading.set(false);
+      this.error.set(
+        `A tradução "${translation.name}" contém apenas o Novo Testamento. Escolha um livro a partir de Mateus ou selecione outra tradução.`
+      );
+      return;
+    }
 
     this.loading.set(true);
     this.error.set('');
@@ -325,8 +364,8 @@ export class BibleReaderPageComponent implements OnInit, OnDestroy {
         // Map the response from bible-api.com to our model
         if (response && response.verses) {
           return response.verses.map((v: any) => ({
-            id: `${v.book_name}-${v.chapter}-${v.verse}`,
-            book: v.book_name,
+            id: `${book}-${v.chapter}-${v.verse}`,
+            book: book,
             chapter: v.chapter,
             verse: v.verse,
             text: v.text.trim()
@@ -350,11 +389,6 @@ export class BibleReaderPageComponent implements OnInit, OnDestroy {
         this.loading.set(false);
       }
     });
-    
-    // Parar áudio caso troque de capítulo/livro
-    if (this.audioState() !== 'idle') {
-      this.stopAudio();
-    }
   }
 
   async openLibrasVideo(verse: BibleVerse) {

@@ -2,6 +2,17 @@
   <app-breadcrumb [icon]="'arrow_back'" [title]="'Parábolas em Libras'" [backPath]="'/parables'"></app-breadcrumb>
 
   <main class="content">
+    <div class="translation-selector-container" *ngIf="parable()">
+      <mat-form-field appearance="outline" class="translation-selector">
+        <mat-label>Tradução</mat-label>
+        <mat-select [ngModel]="selectedTranslationId()" (ngModelChange)="onTranslationChange($event)">
+          <mat-option *ngFor="let translation of bibleTranslations" [value]="translation.id">
+            {{ translation.name }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
     <div *ngIf="loading()" class="loading-container">
       <mat-spinner diameter="40"></mat-spinner>
       <p>Carregando parábola...</p>
@@ -11,15 +22,15 @@
       <p>Não foi possível carregar a parábola. Verifique sua conexão e tente novamente.</p>
     </div>
 
-    <div *ngIf="!loading() && !error() && parable()" class="parable-content">
+    <div *ngIf="!loading() && !error() && parable() as currentParable" class="parable-content">
       <div class="header">
-        <h2>{{ parable().title }}</h2>
-        <p class="subtitle">{{ parable().reference }}</p>
+        <h2>{{ currentParable.title }}</h2>
+        <p class="subtitle">{{ currentParable.reference }} • {{ selectedTranslation().shortName }}</p>
       </div>
 
-      <div class="parable-image" *ngIf="parable().image">
-        <img [src]="parable().image" [alt]="parable().title">
-        <p *ngIf="parable().sourceImg">Fonte: {{ parable().sourceImg }}</p>
+      <div class="parable-image" *ngIf="currentParable.image">
+        <img [src]="currentParable.image" [alt]="currentParable.title">
+        <p *ngIf="currentParable.sourceImg">Fonte: {{ currentParable.sourceImg }}</p>
       </div>
 
       <div class="verse-text-container">
